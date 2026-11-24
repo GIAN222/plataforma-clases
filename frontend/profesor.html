@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel de Profesor | Academia Lingua</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body
+    data-vista="profesor"
+    class="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-800"
+  >
+    <a href="#contenido-principal" class="skip-link"
+      >Saltar al contenido principal</a
+    >
+
+    <header class="bg-[#1E3A5F] text-white shadow-sm">
+      <div
+        class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4"
+      >
+        <div>
+          <h1 class="font-academica text-xl">
+            Academia Lingua — Portal Docente
+          </h1>
+          <p class="text-slate-200 text-xs mt-0.5">
+            <span id="nombre-usuario">Cargando...</span> · Idioma asignado:
+            <strong id="idioma-usuario">—</strong>
+          </p>
+        </div>
+        <nav aria-label="Acciones de cuenta">
+          <button
+            type="button"
+            id="btn-logout"
+            class="rounded-lg border border-white/30 bg-white/10 hover:bg-white/20 px-4 py-2 text-sm font-medium text-white transition-colors"
+          >
+            Cerrar sesión
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main
+      id="contenido-principal"
+      class="flex-1 max-w-6xl w-full mx-auto px-4 py-8 space-y-8"
+    >
+      <div
+        id="alerta-profesor"
+        role="alert"
+        aria-live="polite"
+        class="hidden"
+      ></div>
+
+      <!-- Sección 1: Publicación de disponibilidad mensual -->
+      <section
+        aria-labelledby="titulo-publicar"
+        class="grid grid-cols-1 lg:grid-cols-2 gap-6"
+      >
+        <!-- Opción A: Generador mensual por días -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h2
+            id="titulo-publicar"
+            class="font-academica text-lg text-[#1E3A5F]"
+          >
+            Publicar disponibilidad mensual
+          </h2>
+          <p class="text-xs text-slate-600 mt-1 mb-4">
+            Genera bloques horarios automáticamente para todo el mes según los
+            días que dictes clase.
+          </p>
+
+          <form id="form-generador-mensual" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label
+                  for="gen-mes"
+                  class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Mes</label
+                >
+                <select
+                  id="gen-mes"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+                ></select>
+              </div>
+              <div>
+                <label
+                  for="gen-anio"
+                  class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Año</label
+                >
+                <select
+                  id="gen-anio"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+                ></select>
+              </div>
+            </div>
+
+            <fieldset>
+              <legend class="block text-xs font-semibold text-slate-700 mb-2">
+                Días de la semana
+              </legend>
+              <div class="grid grid-cols-4 sm:grid-cols-7 gap-2 text-xs">
+                <label
+                  class="flex items-center gap-1.5 border border-slate-200 rounded-md px-2 py-1.5 cursor-pointer hover:bg-slate-50"
+                >
+                  <input type="checkbox" name="gen-dias" value="1" checked />
+                  Lun
+                </label>
+                <label
+                  class="flex items-center gap-1.5 border border-slate-200 rounded-md px-2 py-1.5 cursor-pointer hover:bg-slate-50"
+                >
+                  <input type="checkbox" name="gen-dias" value="2" /> Mar
+                </label>
+                <label
+                  class="flex items-center gap-1.5 border border-slate-200 rounded-md px-2 py-1.5 cursor-pointer hover:bg-slate-50"
+                >
+                  <input type="checkbox" name="gen-dias" value="3" checked />
+                  Mié
+                </label>
+                <label
+                  class="flex items-center gap-1.5 border border-slate-200 rounded-md px-2 py-1.5 cursor-pointer hover:bg-slate-50"
+                >
+                  <input type="checkbox" name="gen-dias" value="4" /> Jue
+                </label>
+                <label
+                  class="flex items-center gap-1.5 border border-slate-200 rounded-md px-2 py-1.5 cursor-pointer hover:bg-slate-50"
+                >
+                  <input type="checkbox" name="gen-dias" value="5" checked />
+                  Vie
+                </label>
+                <label
+                  class="flex items-center gap-1.5 border border-slate-200 rounded-md px-2 py-1.5 cursor-pointer hover:bg-slate-50"
+                >
+                  <input type="checkbox" name="gen-dias" value="6" /> Sáb
+                </label>
+                <label
+                  class="flex items-center gap-1.5 border border-slate-200 rounded-md px-2 py-1.5 cursor-pointer hover:bg-slate-50"
+                >
+                  <input type="checkbox" name="gen-dias" value="0" /> Dom
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label
+                  for="gen-hora-inicio"
+                  class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Desde</label
+                >
+                <input
+                  id="gen-hora-inicio"
+                  type="time"
+                  value="08:00"
+                  required
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label
+                  for="gen-hora-fin"
+                  class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Hasta</label
+                >
+                <input
+                  id="gen-hora-fin"
+                  type="time"
+                  value="12:00"
+                  required
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label
+                  for="gen-duracion"
+                  class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Duración</label
+                >
+                <select
+                  id="gen-duracion"
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+                >
+                  <option value="60" selected>60 min</option>
+                  <option value="90">90 min</option>
+                  <option value="45">45 min</option>
+                </select>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              id="btn-generar-mensual"
+              class="w-full bg-[#1E3A5F] hover:bg-[#162d4a] text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition-colors"
+            >
+              Publicar bloques del mes
+            </button>
+          </form>
+        </div>
+
+        <!-- Opción B: Agregar un bloque puntual -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h2 class="font-academica text-lg text-[#1E3A5F]">
+            Agregar horario puntual
+          </h2>
+          <p class="text-xs text-slate-600 mt-1 mb-4">
+            Añade una fecha y franja específica adicional a tu calendario
+            mensual.
+          </p>
+
+          <form id="form-bloque-unico" class="space-y-4">
+            <div>
+              <label
+                for="fecha-unica"
+                class="block text-xs font-semibold text-slate-700 mb-1"
+                >Fecha de la clase</label
+              >
+              <input
+                id="fecha-unica"
+                type="date"
+                required
+                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label
+                  for="hora-inicio-unica"
+                  class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Hora inicio</label
+                >
+                <input
+                  id="hora-inicio-unica"
+                  type="time"
+                  value="15:00"
+                  required
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label
+                  for="hora-fin-unica"
+                  class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Hora fin</label
+                >
+                <input
+                  id="hora-fin-unica"
+                  type="time"
+                  value="16:00"
+                  required
+                  class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              id="btn-publicar-unico"
+              class="w-full bg-[#047857] hover:bg-[#065f46] text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition-colors"
+            >
+              Publicar horario puntual
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Sección 2: Filtro mensual de agenda -->
+      <section
+        aria-labelledby="titulo-agenda-mes"
+        class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6"
+      >
+        <div
+          class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4"
+        >
+          <div>
+            <h2
+              id="titulo-agenda-mes"
+              class="font-academica text-xl text-[#1E3A5F]"
+            >
+              Tu agenda del mes
+            </h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Visualiza todas las clases apartadas por estudiantes y tus bloques
+              aún disponibles.
+            </p>
+          </div>
+
+          <div class="flex items-end gap-2">
+            <div>
+              <label
+                for="filtro-mes-prof"
+                class="block text-xs font-semibold text-slate-700 mb-1"
+                >Mes</label
+              >
+              <select
+                id="filtro-mes-prof"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+              ></select>
+            </div>
+            <div>
+              <label
+                for="filtro-anio-prof"
+                class="block text-xs font-semibold text-slate-700 mb-1"
+                >Año</label
+              >
+              <select
+                id="filtro-anio-prof"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+              ></select>
+            </div>
+            <button
+              type="button"
+              id="btn-cargar-agenda"
+              class="bg-[#1E3A5F] hover:bg-[#162d4a] text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+            >
+              Consultar
+            </button>
+          </div>
+        </div>
+
+        <!-- Clases reservadas del mes -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3
+              class="text-sm font-bold uppercase tracking-wide text-[#1E3A5F]"
+            >
+              Clases programadas (apartadas)
+            </h3>
+            <span
+              id="contador-clases-prof"
+              class="text-xs font-semibold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full"
+            >
+              0 clases
+            </span>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+                <tr>
+                  <th scope="col" class="px-4 py-3">Fecha y horario</th>
+                  <th scope="col" class="px-4 py-3">Estudiante</th>
+                  <th scope="col" class="px-4 py-3">Correo</th>
+                  <th scope="col" class="px-4 py-3">Idioma</th>
+                  <th scope="col" class="px-4 py-3">Estado</th>
+                </tr>
+              </thead>
+              <tbody
+                id="lista-clases-prof"
+                class="divide-y divide-slate-200 bg-white"
+              >
+                <tr>
+                  <td colspan="5" class="px-4 py-6 text-center text-slate-500">
+                    Cargando clases...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Bloques disponibles aún sin reservar -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3
+              class="text-sm font-bold uppercase tracking-wide text-slate-700"
+            >
+              Horarios disponibles (sin reservar)
+            </h3>
+            <span
+              id="contador-libres-prof"
+              class="text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full"
+            >
+              0 libres
+            </span>
+          </div>
+          <div
+            id="lista-libres-prof"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+          ></div>
+        </div>
+      </section>
+    </main>
+
+    <footer
+      class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-600"
+    >
+      Academia Lingua © 2026 — Portal Docente
+    </footer>
+
+    <script type="module" src="/js/calendario.js"></script>
+  </body>
+</html>
