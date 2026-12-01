@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   crearReserva,
   obtenerMisReservas,
+  cancelarReserva,
 } from "../controllers/reservasController.js";
 import {
   verificarAutenticacion,
@@ -21,6 +22,12 @@ router.get(
   verificarAutenticacion,
   requerirRoles("ESTUDIANTE"),
   obtenerMisReservas,
+);
+router.patch(
+  "/:id/cancelar",
+  verificarAutenticacion,
+  requerirRoles("ESTUDIANTE"),
+  cancelarReserva,
 );
 
 export default router;

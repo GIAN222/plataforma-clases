@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { obtenerResumenGlobal } from "../controllers/adminController.js";
+import {
+  obtenerResumenGlobal,
+  listarUsuariosAdmin,
+  eliminarUsuarioAdmin,
+} from "../controllers/adminController.js";
 import {
   verificarAutenticacion,
   requerirRoles,
@@ -12,6 +16,18 @@ router.get(
   verificarAutenticacion,
   requerirRoles("ADMIN"),
   obtenerResumenGlobal,
+);
+router.get(
+  "/usuarios",
+  verificarAutenticacion,
+  requerirRoles("ADMIN"),
+  listarUsuariosAdmin,
+);
+router.delete(
+  "/usuarios/:id",
+  verificarAutenticacion,
+  requerirRoles("ADMIN"),
+  eliminarUsuarioAdmin,
 );
 
 export default router;

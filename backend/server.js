@@ -28,7 +28,7 @@ app.use(
         scriptSrc: ["'self'", "https://cdn.tailwindcss.com"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
-        imgSrc: ["'self'", "data:"],
+        imgSrc: ["'self'", "data:", "https"],
       },
     },
   }),
@@ -40,7 +40,7 @@ app.use(
     credentials: true,
   }),
 );
-app.use(express.json({ limit: "100kb" }));
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
 // Servir frontend estático (mismo origen = cookies HttpOnly 100% confiables en local y producción)
@@ -77,6 +77,21 @@ app.get("/api/idiomas", async (req, res) => {
   }
 });
 
+app.get("/api/config", (req, res) => {
+  const numeroLimpio = (process.env.ADMIN_WHATSAPP || "").replace(/\D/g, "");
+  const mensaje = encodeURIComponent(
+    "Hola, quiero consultar información sobre tarifas y formas de pago de las clases.",
+  );
+  const whatsappUrl = numeroLimpio
+    ? `https://wa.me/${numeroLimpio}?text=${mensaje}`
+    : null;
+
+  res.json({
+    ok: true,
+    whatsappUrl,
+  });
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/horarios", horariosRoutes);
 app.use("/api/reservas", reservasRoutes);
@@ -88,6 +103,6 @@ app.listen(PORT, async () => {
     console.log(`Aplicación corriendo en http://localhost:${PORT}`);
     console.log(`Conexión exitosa a Neon PostgreSQL (${horaDB})`);
   } catch (error) {
-    console.error("No se pudo conectar a Neon:", error.message);
+    console.error("No se pudo conectar a Neon:", error);
   }
 });

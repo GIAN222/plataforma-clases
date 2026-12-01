@@ -98,7 +98,7 @@
         </div>
       </section>
 
-      <!-- Filtros y tabla global -->
+      <!-- Filtros y tabla global de reservas -->
       <section
         aria-labelledby="titulo-reporte-admin"
         class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5"
@@ -112,8 +112,8 @@
               Consolidado de clases reservadas
             </h2>
             <p class="text-xs text-slate-600">
-              Todas las clases programadas de todos los profesores en la
-              plataforma.
+              Todas las clases programadas y canceladas de todos los profesores
+              en la plataforma.
             </p>
           </div>
           <span
@@ -204,6 +204,7 @@
                 <th scope="col" class="px-4 py-3">Idioma</th>
                 <th scope="col" class="px-4 py-3">Profesor</th>
                 <th scope="col" class="px-4 py-3">Estudiante</th>
+                <th scope="col" class="px-4 py-3">Sala Meet</th>
                 <th scope="col" class="px-4 py-3">Estado</th>
               </tr>
             </thead>
@@ -212,7 +213,7 @@
               class="divide-y divide-slate-200 bg-white"
             >
               <tr>
-                <td colspan="5" class="px-4 py-6 text-center text-slate-500">
+                <td colspan="6" class="px-4 py-6 text-center text-slate-500">
                   Cargando consolidado...
                 </td>
               </tr>
@@ -220,7 +221,108 @@
           </table>
         </div>
       </section>
+
+      <!-- Gestión de perfiles (Profesores y Estudiantes) -->
+      <section
+        aria-labelledby="titulo-perfiles-admin"
+        class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5"
+      >
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2
+              id="titulo-perfiles-admin"
+              class="font-academica text-xl text-[#1E3A5F]"
+            >
+              Gestión de perfiles registrados
+            </h2>
+            <p class="text-xs text-slate-600 mt-0.5">
+              Retira profesores o estudiantes que dejen la plataforma para
+              mantener el directorio al día.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div>
+              <label for="admin-filtro-rol" class="sr-only"
+                >Filtrar perfiles por rol</label
+              >
+              <select
+                id="admin-filtro-rol"
+                class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+              >
+                <option value="">Todos los perfiles</option>
+                <option value="PROFESOR">Solo profesores</option>
+                <option value="ESTUDIANTE">Solo estudiantes</option>
+              </select>
+            </div>
+            <span
+              id="total-usuarios-admin"
+              class="text-xs font-semibold bg-slate-100 text-slate-700 px-3 py-1 rounded-full"
+            >
+              0 perfiles
+            </span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-lg">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+              <tr>
+                <th scope="col" class="px-4 py-3">Nombre</th>
+                <th scope="col" class="px-4 py-3">Correo</th>
+                <th scope="col" class="px-4 py-3">Rol</th>
+                <th scope="col" class="px-4 py-3">Idioma</th>
+                <th scope="col" class="px-4 py-3">Clases activas</th>
+                <th scope="col" class="px-4 py-3">Acción</th>
+              </tr>
+            </thead>
+            <tbody
+              id="tabla-usuarios-admin"
+              class="divide-y divide-slate-200 bg-white"
+            >
+              <tr>
+                <td colspan="6" class="px-4 py-6 text-center text-slate-500">
+                  Cargando perfiles...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </main>
+
+    <!-- Modal accesible para confirmar eliminación de perfil -->
+    <dialog
+      id="modal-eliminar-usuario"
+      class="rounded-xl border border-slate-200 p-0 shadow-xl max-w-md w-[92%] backdrop:bg-slate-900/50"
+    >
+      <div class="p-6 space-y-4">
+        <h3 class="font-academica text-lg text-red-800">
+          Eliminar perfil permanentemente
+        </h3>
+        <p
+          id="modal-detalle-eliminar-usuario"
+          class="text-sm text-slate-700 leading-relaxed"
+        ></p>
+        <p id="modal-aviso-eliminar-usuario" class="text-xs text-slate-500"></p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            id="btn-cancelar-eliminar-usuario"
+            class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            id="btn-confirmar-eliminar-usuario"
+            class="rounded-lg bg-red-700 hover:bg-red-800 px-4 py-2 text-sm font-semibold text-white transition-colors"
+          >
+            Sí, eliminar perfil
+          </button>
+        </div>
+      </div>
+    </dialog>
 
     <footer
       class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-600"

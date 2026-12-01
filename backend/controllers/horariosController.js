@@ -1,7 +1,137 @@
 import { pool } from "../config/db.js";
 import { Profesor } from "../models/Profesor.js";
 
-// Lista profesores activos filtrados por idioma (usado por estudiantes)
+function validarEnlaceMeet(url = "") {
+  const limpio = String(url).trim();
+  if (!limpio) return null;
+
+  try {
+    const parsed = new URL(limpio);
+    const esHttps = parsed.protocol === "https:";
+    const esMeet =
+      parsed.hostname === "meet.google.com" && parsed.pathname.length > 1;
+    if (!esHttps || !esMeet) {
+      throw new Error(
+        "El enlace debe ser una URL válida de Google Meet (ej. https://meet.google.com/abc-defg-hij).",
+      );
+    }
+    return parsed.href;
+  } catch (err) {
+    if (err.message.includes("Google Meet")) throw err;
+    throw new Error(
+      "El enlace de Google Meet no tiene un formato de URL válido.",
+    );
+  }
+}
+
+function validarFotoUrl(fotoUrl) {
+  if (!fotoUrl) return null;
+  const limpio = String(fotoUrl).trim();
+  if (!limpio) return null;
+
+  if (limpio.length > 500000) {
+    throw new Error(
+      "La foto es demasiado pesada. Intenta con una imagen más pequeña.",
+    );
+  }
+
+  const esDataImagen =
+    /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(limpio);
+  const esHttps = /^https:\/\/.+/i.test(limpio);
+
+  if (!esDataImagen && !esHttps) {
+    throw new Error("Formato de imagen no válido. Usa JPG, PNG o WebP.");
+  }
+  return limpio;
+}
+
+// Consulta el perfil del profesor autenticado (foto, reseña y sala Meet)
+export async function obtenerPerfilProfesor(req, res) {
+  try {
+    const { rows } = await pool.query(
+      `SELECT p.id, p.nombre_completo, p.correo, p.foto_url, p.resena, p.enlace_meet, i.nombre AS idioma_nombre
+       FROM personas p
+       LEFT JOIN idiomas i ON i.id = p.idioma_id
+       WHERE p.id = $1 AND p.rol = 'PROFESOR'`,
+      [req.usuario.id],
+    );
+
+    if (rows.length === 0) {
+      return res
+        .status(404)
+        .json({ ok: false, error: "Perfil de profesor no encontrado." });
+    }
+
+    return res.json({ ok: true, perfil: rows[0] });
+  } catch (error) {
+    console.error("Error cargando perfil del profesor:", error.message);
+    return res
+      .status(500)
+      .json({ ok: false, error: "No se pudo cargar tu perfil." });
+  }
+}
+
+// Guarda foto, reseña y enlace de Google Meet del profesor
+export async function actualizarPerfilProfesor(req, res) {
+  try {
+    const profesorId = req.usuario.id;
+    const { resena = "", enlaceMeet = "", fotoUrl } = req.body;
+
+    const resenaLimpia = String(resena).trim();
+    if (resenaLimpia.length > 600) {
+      return res.status(400).json({
+        ok: false,
+        error: "La reseña no puede superar los 600 caracteres.",
+      });
+    }
+
+    const enlaceValidado = validarEnlaceMeet(enlaceMeet);
+    if (!enlaceValidado) {
+      return res.status(400).json({
+        ok: false,
+        error:
+          "Debes ingresar tu enlace de Google Meet para guardar el perfil.",
+      });
+    }
+
+    let query;
+    let params;
+
+    if (fotoUrl === undefined) {
+      query = `
+        UPDATE personas
+        SET resena = $1, enlace_meet = $2
+        WHERE id = $3 AND rol = 'PROFESOR'
+        RETURNING id, nombre_completo, foto_url, resena, enlace_meet
+      `;
+      params = [resenaLimpia || null, enlaceValidado, profesorId];
+    } else {
+      const fotoValidada = validarFotoUrl(fotoUrl);
+      query = `
+        UPDATE personas
+        SET resena = $1, enlace_meet = $2, foto_url = $3
+        WHERE id = $4 AND rol = 'PROFESOR'
+        RETURNING id, nombre_completo, foto_url, resena, enlace_meet
+      `;
+      params = [resenaLimpia || null, enlaceValidado, fotoValidada, profesorId];
+    }
+
+    const { rows } = await pool.query(query, params);
+    return res.json({
+      ok: true,
+      mensaje:
+        "Perfil guardado correctamente. Ya puedes publicar tus horarios.",
+      perfil: rows[0],
+    });
+  } catch (error) {
+    return res.status(400).json({
+      ok: false,
+      error: error.message || "No se pudo actualizar tu perfil.",
+    });
+  }
+}
+
+// Lista profesores activos filtrados por idioma (incluye foto y reseña, nunca el enlace Meet)
 export async function listarProfesores(req, res) {
   try {
     const { idiomaId } = req.query;
@@ -18,6 +148,8 @@ export async function listarProfesores(req, res) {
          p.id,
          p.nombre_completo,
          p.idioma_id,
+         p.foto_url,
+         p.resena,
          i.nombre AS idioma_nombre,
          COUNT(h.id) FILTER (
            WHERE h.estado = 'DISPONIBLE'
@@ -92,12 +224,12 @@ export async function obtenerHorariosDisponibles(req, res) {
   }
 }
 
-// Permite al profesor publicar uno o varios horarios mensuales
+// Permite al profesor publicar uno o varios horarios mensuales (CON CANDADO DE GOOGLE MEET)
 export async function crearHorariosProfesor(req, res) {
   const cliente = await pool.connect();
   try {
     const profesorId = req.usuario.id;
-    const { horarios } = req.body; // Espera array: [{ fechaInicio, fechaFin }, ...]
+    const { horarios } = req.body;
 
     if (!Array.isArray(horarios) || horarios.length === 0) {
       return res.status(400).json({
@@ -113,9 +245,8 @@ export async function crearHorariosProfesor(req, res) {
       });
     }
 
-    // Obtener el idioma oficial del profesor desde la DB
     const { rows: profRows } = await cliente.query(
-      "SELECT idioma_id FROM personas WHERE id = $1 AND rol = $2 AND activo = TRUE",
+      "SELECT idioma_id, enlace_meet FROM personas WHERE id = $1 AND rol = $2 AND activo = TRUE",
       [profesorId, "PROFESOR"],
     );
 
@@ -123,6 +254,15 @@ export async function crearHorariosProfesor(req, res) {
       return res.status(400).json({
         ok: false,
         error: "El perfil de profesor no tiene un idioma asignado.",
+      });
+    }
+
+    // Candado obligatorio: debe tener enlace de Google Meet guardado antes de publicar horarios
+    if (!profRows[0].enlace_meet) {
+      return res.status(400).json({
+        ok: false,
+        error:
+          'Debes guardar tu enlace de Google Meet en "Mi perfil docente" antes de publicar horarios.',
       });
     }
 
@@ -168,7 +308,7 @@ export async function crearHorariosProfesor(req, res) {
   }
 }
 
-// Vista mensual del profesor: sus bloques libres + todas sus clases reservadas del mes
+// Vista mensual del profesor: sus bloques libres + sus clases reservadas (con enlace Meet)
 export async function obtenerAgendaMensualProfesor(req, res) {
   try {
     const profesorId = req.usuario.id;
@@ -191,7 +331,9 @@ export async function obtenerAgendaMensualProfesor(req, res) {
       `SELECT
          r.id AS reserva_id,
          r.estado AS estado_reserva,
+         r.enlace_meet,
          r.reservado_en,
+         r.cancelado_en,
          h.fecha_inicio,
          h.fecha_fin,
          i.nombre AS idioma_nombre,

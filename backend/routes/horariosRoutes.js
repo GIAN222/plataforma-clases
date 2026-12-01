@@ -1,5 +1,7 @@
 import { Router } from "express";
 import {
+  obtenerPerfilProfesor,
+  actualizarPerfilProfesor,
   listarProfesores,
   obtenerHorariosDisponibles,
   crearHorariosProfesor,
@@ -13,7 +15,7 @@ import {
 
 const router = Router();
 
-// Rutas para estudiantes (y admin) para explorar profesores y ver SOLO horarios libres >= 24h
+// Rutas para estudiantes (y admin)
 router.get(
   "/profesores",
   verificarAutenticacion,
@@ -28,6 +30,18 @@ router.get(
 );
 
 // Rutas exclusivas de profesores
+router.get(
+  "/profesor/perfil",
+  verificarAutenticacion,
+  requerirRoles("PROFESOR"),
+  obtenerPerfilProfesor,
+);
+router.put(
+  "/profesor/perfil",
+  verificarAutenticacion,
+  requerirRoles("PROFESOR"),
+  actualizarPerfilProfesor,
+);
 router.post(
   "/profesor",
   verificarAutenticacion,

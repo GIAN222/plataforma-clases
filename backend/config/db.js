@@ -14,10 +14,55 @@ export const pool = new Pool({
   ssl: {
     rejectUnauthorized: false,
   },
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000,
+  max: 5,
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 25000,
+  keepAlive: true,
+  keepAliveInitialDelayMillis: 10000,
 });
+
+// Evita que una conexión cerrada por inactividad en Neon bloquee el pool
+pool.on("error", (err) => {
+  console.warn(
+    "Conexión inactiva cerrada por Neon (se renovará automáticamente):",
+    err.message,
+  );
+});
+
+function esErrorTransitorio(error) {
+  const mensaje = error?.message || "";
+  return (
+    mensaje.includes("Connection terminated") ||
+    mensaje.includes("timeout") ||
+    error?.code === "ECONNRESET" ||
+    error?.code === "ETIMEDOUT" ||
+    error?.code === "EAI_AGAIN"
+  );
+}
+
+// Reintento automático único en consultas si Neon estaba despertando
+const queryOriginal = pool.query.bind(pool);
+pool.query = async (...args) => {
+  try {
+    return await queryOriginal(...args);
+  } catch (error) {
+    if (!esErrorTransitorio(error)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return queryOriginal(...args);
+  }
+};
+
+// Reintento automático único al abrir conexión para transacciones
+const connectOriginal = pool.connect.bind(pool);
+pool.connect = async (...args) => {
+  try {
+    return await connectOriginal(...args);
+  } catch (error) {
+    if (!esErrorTransitorio(error)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return connectOriginal(...args);
+  }
+};
 
 export async function verificarConexionDB() {
   const cliente = await pool.connect();
